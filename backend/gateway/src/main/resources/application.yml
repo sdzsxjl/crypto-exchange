@@ -1,0 +1,47 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        # User Service
+        - id: user-service
+          uri: http://localhost:8081
+          predicates:
+            - Path=/api/v1/account/**
+        # Wallet Service
+        - id: wallet-service
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/v1/wallet/**
+        # Spot Trading
+        - id: spot-trading
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/v1/spot/**
+        # Market Data
+        - id: market-data
+          uri: http://localhost:8085
+          predicates:
+            - Path=/api/v1/market/**
+        # Admin
+        - id: admin-service
+          uri: http://localhost:8086
+          predicates:
+            - Path=/api/admin/**
+      # CORS
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "http://localhost:3000"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
+
+logging:
+  level:
+    com.exchange: DEBUG
+    org.springframework.cloud.gateway: INFO

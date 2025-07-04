@@ -1,0 +1,36 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: user-service
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/crypto_exchange
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+jwt:
+  access-token-secret: "dGhpc0lzQVNlY3VyZUFjY2Vzc1Rva2VuU2VjcmV0S2V5Rm9ySldUVGhhdElzQmFzZTY0RW5jb2RlZA=="
+  refresh-token-secret: "dGhpc0lzQVNlY3VyZVJlZnJlc2hUb2tlblNlY3JldEtleUZvckpXVFRoYXRJc0Jhc2U2NEVuY29kZWQ="
+  access-token-expiration: 1800000  # 30 minutes
+  refresh-token-expiration: 604800000  # 7 days
+
+logging:
+  level:
+    com.exchange: DEBUG

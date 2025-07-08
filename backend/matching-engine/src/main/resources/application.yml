@@ -1,0 +1,25 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: matching-engine
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+grpc:
+  server:
+    port: 9090
+
+matching:
+  shard-id: 0
+  shard-count: 1
+  chronicle-queue-path: /data/matching-engine/wal
+
+logging:
+  level:
+    com.exchange: DEBUG

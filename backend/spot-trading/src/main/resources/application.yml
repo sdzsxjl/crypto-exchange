@@ -1,0 +1,38 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: spot-trading
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/crypto_exchange
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  kafka:
+    bootstrap-servers: localhost:9092
+
+grpc:
+  client:
+    matching-engine:
+      address: static://localhost:9090
+      negotiation-type: plaintext
+
+logging:
+  level:
+    com.exchange: DEBUG

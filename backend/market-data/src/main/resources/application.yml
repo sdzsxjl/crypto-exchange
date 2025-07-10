@@ -1,0 +1,25 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: market-data
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/crypto_exchange
+    username: postgres
+    password: postgres
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: market-data-service
+
+logging:
+  level:
+    com.exchange: DEBUG

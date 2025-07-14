@@ -1,0 +1,46 @@
+{
+  "name": "crypto-exchange-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.24.1",
+    "zustand": "^4.5.4",
+    "@tanstack/react-query": "^5.51.1",
+    "axios": "^1.7.2",
+    "decimal.js": "^10.4.3",
+    "react-hook-form": "^7.52.1",
+    "@hookform/resolvers": "^3.9.0",
+    "zod": "^3.23.8",
+    "tailwindcss": "^3.4.6",
+    "clsx": "^2.1.1",
+    "dayjs": "^1.11.12",
+    "react-i18next": "^15.0.0",
+    "i18next": "^23.12.1",
+    "lucide-react": "^0.408.0",
+    "framer-motion": "^11.3.2",
+    "lightweight-charts": "^4.1.4"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.1",
+    "typescript": "^5.5.3",
+    "vite": "^5.3.4",
+    "vitest": "^2.0.3",
+    "@testing-library/react": "^16.0.0",
+    "@testing-library/jest-dom": "^6.4.6",
+    "@playwright/test": "^1.45.3",
+    "autoprefixer": "^10.4.19",
+    "postcss": "^8.4.39"
+  }
+}

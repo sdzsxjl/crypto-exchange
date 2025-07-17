@@ -1,0 +1,23 @@
+# Multi-stage build for Spring Boot backend
+FROM eclipse-temurin:21-jdk-alpine AS builder
+
+WORKDIR /app
+COPY backend/gradlew backend/settings.gradle.kts backend/build.gradle.kts ./
+COPY backend/gradle ./gradle
+COPY backend/common ./common
+COPY backend/user-service ./user-service
+COPY backend/wallet-service ./wallet-service
+COPY backend/spot-trading ./spot-trading
+COPY backend/matching-engine ./matching-engine
+COPY backend/market-data ./market-data
+COPY backend/blockchain-scanner ./blockchain-scanner
+COPY backend/admin-service ./admin-service
+
+RUN ./gradlew :user-service:bootJar -x test
+
+# Runtime
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+COPY --from=builder /app/user-service/build/libs/user-service-*.jar app.jar
+EXPOSE 8081
+ENTRYPOINT ["java", "-jar", "app.jar"]

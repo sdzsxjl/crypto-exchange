@@ -5,6 +5,7 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import MarketPage from './pages/MarketPage';
 import TradingPage from './pages/TradingPage';
+import ContractTradingPage from './pages/ContractTradingPage';
 import AssetsPage from './pages/AssetsPage';
 import DepositPage from './pages/DepositPage';
 import WithdrawalPage from './pages/WithdrawalPage';
@@ -31,6 +32,14 @@ function App() {
           element={
             <ProtectedRoute>
               <TradingPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/contract/:symbol"
+          element={
+            <ProtectedRoute>
+              <ContractTradingPage />
             </ProtectedRoute>
           }
         />

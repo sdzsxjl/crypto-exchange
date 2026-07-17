@@ -1,27 +1,31 @@
 package com.exchange.spot.service;
 
-import com.exchange.common.enums.OrderSide;
-import com.exchange.common.enums.OrderStatus;
-import com.exchange.common.enums.OrderType;
-import com.exchange.common.enums.TimeInForce;
+import com.exchange.common.enums.*;
 import com.exchange.common.exception.BusinessException;
 import com.exchange.common.exception.ErrorCode;
 import com.exchange.common.util.DecimalUtils;
+import com.exchange.spot.client.MatchingEngineClient;
 import com.exchange.spot.dto.PlaceOrderRequest;
 import com.exchange.spot.entity.SpotOrder;
 import com.exchange.spot.entity.TradingPair;
 import com.exchange.spot.repository.SpotOrderRepository;
 import com.exchange.spot.repository.TradingPairRepository;
+import com.exchange.spot.settlement.TradeSettlementService;
+import com.exchange.spot.settlement.WalletBalanceManager;
+import jakarta.annotation.PostConstruct;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Complete order service with full trading lifecycle:
+ *   验证 → 冻结余额 → 发送撮合引擎 → 成交结算 → 解冻剩余
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -29,10 +33,33 @@ public class OrderService {
 
     private final SpotOrderRepository orderRepository;
     private final TradingPairRepository pairRepository;
+    private final MatchingEngineClient matchingClient;
+    private final TradeSettlementService settlementService;
+    private final WalletBalanceManager balanceManager;
 
     /**
-     * Place a new order.
-     * Validates input, freezes balance, and sends to matching engine.
+     * Initialize all active trading pairs in the matching engine on startup.
+     */
+    @PostConstruct
+    public void initTradingPairs() {
+        List<TradingPair> pairs = pairRepository.findAll();
+        for (TradingPair pair : pairs) {
+            if (pair.getStatus() == TradingPairStatus.ACTIVE) {
+                matchingClient.initPair(pair.getId(), pair.getSymbol(),
+                        pair.getPricePrecision(), pair.getQtyPrecision());
+            }
+        }
+        log.info("Initialized {} trading pairs in matching engine", pairs.size());
+    }
+
+    /**
+     * Complete order placement flow:
+     *   1. Validate pair & parameters
+     *   2. Freeze required balance
+     *   3. Save order record
+     *   4. Send to matching engine
+     *   5. Settle executed trades
+     *   6. Handle remaining quantity (GTC stays in book, IOC/FOK cancelled)
      */
     @Transactional
     public SpotOrder placeOrder(Long userId, PlaceOrderRequest request) {
@@ -40,24 +67,17 @@ public class OrderService {
         TradingPair pair = pairRepository.findBySymbol(request.getSymbol())
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Trading pair not found"));
 
-        if (pair.getStatus() != com.exchange.common.enums.TradingPairStatus.ACTIVE) {
+        if (pair.getStatus() != TradingPairStatus.ACTIVE) {
             throw new BusinessException(ErrorCode.TRADING_PAIR_SUSPENDED);
         }
 
         // 2. Validate parameters
         validateOrderParams(request, pair);
 
-        // 3. Calculate fees and notional
-        BigDecimal notional = request.getType() == OrderType.LIMIT
-                ? request.getPrice().multiply(request.getQuantity())
-                : BigDecimal.ZERO; // For market orders, we can't know exact notional
+        // 3. Freeze balance
+        freezeOrderBalance(userId, request, pair);
 
-        if (request.getType() == OrderType.LIMIT
-                && DecimalUtils.lessThan(notional, pair.getMinOrderNotional())) {
-            throw new BusinessException(20021, "Order value below minimum notional");
-        }
-
-        // 4. Create order record
+        // 4. Create and save order
         SpotOrder order = new SpotOrder();
         order.setOrderId("o_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16));
         order.setUserId(userId);
@@ -70,15 +90,25 @@ public class OrderService {
         order.setExecutedQuote(BigDecimal.ZERO);
         order.setStatus(OrderStatus.NEW);
         order.setTimeInForce(request.getTimeInForce());
+        orderRepository.save(order);
 
-        order = orderRepository.save(order);
-
-        log.info("Order placed: {} {} {} {} @ {} (type={})",
+        log.info("Order placed: {} {} {} {} @ {} type={}",
                 order.getOrderId(), request.getSide(), request.getQuantity(),
                 pair.getSymbol(), request.getPrice(), request.getType());
 
-        // 5. TODO: Freeze balance via wallet-service
-        // 6. TODO: Send to matching engine via gRPC
+        // 5. Send to matching engine
+        MatchingEngineClient.MatchResult result = matchingClient.placeOrder(
+                new MatchingEngineClient.OrderRequest(
+                        order.getOrderId(), userId, pair.getId(), pair.getSymbol(),
+                        request.getSide(), request.getType(), request.getPrice(),
+                        null, request.getQuantity(), request.getTimeInForce()));
+
+        // 6. Settle executed trades
+        settlementService.settleTrades(order, pair, result);
+
+        log.info("Order executed: {} status={} filled={}/{} trades={}",
+                order.getOrderId(), result.status(), result.executedQty(),
+                request.getQuantity(), result.trades().size());
 
         return order;
     }
@@ -97,10 +127,11 @@ public class OrderService {
             throw new BusinessException(20022, "Order cannot be canceled");
         }
 
-        order.setStatus(OrderStatus.CANCELED);
-        orderRepository.save(order);
+        // Cancel in matching engine
+        matchingClient.cancelOrder(order.getPair().getSymbol(), orderId);
 
-        // TODO: Send cancel to matching engine and unfreeze balance
+        // Unfreeze remaining balance
+        settlementService.unfreezeAfterCancel(order, order.getPair());
 
         log.info("Order canceled: {}", orderId);
         return order;
@@ -121,13 +152,27 @@ public class OrderService {
         return orderRepository.findByUserIdAndPairIdOrderByCreatedAtDesc(userId, pair.getId());
     }
 
+    /**
+     * Freeze the required balance before sending order to matching engine.
+     * BUY: freeze quote currency (e.g., USDT)
+     * SELL: freeze base currency (e.g., BTC)
+     */
+    private void freezeOrderBalance(Long userId, PlaceOrderRequest request, TradingPair pair) {
+        if (request.getSide() == OrderSide.BUY) {
+            BigDecimal requiredQuote = request.getType() == OrderType.LIMIT
+                    ? request.getPrice().multiply(request.getQuantity())
+                    : BigDecimal.valueOf(999999999); // Market buy: freeze a large amount
+            balanceManager.freezeBalance(userId, pair.getQuoteCurrencyId(), requiredQuote, WalletType.SPOT);
+        } else {
+            balanceManager.freezeBalance(userId, pair.getBaseCurrencyId(), request.getQuantity(), WalletType.SPOT);
+        }
+    }
+
     private void validateOrderParams(PlaceOrderRequest request, TradingPair pair) {
-        // Check min order qty
         if (DecimalUtils.lessThan(request.getQuantity(), pair.getMinOrderQty())) {
             throw new BusinessException(ErrorCode.ORDER_QTY_TOO_SMALL);
         }
 
-        // Validate price for limit orders
         if (request.getType() == OrderType.LIMIT) {
             if (request.getPrice() == null || DecimalUtils.lessOrEqual(request.getPrice(), BigDecimal.ZERO)) {
                 throw new BusinessException(ErrorCode.PRICE_OUT_OF_RANGE);

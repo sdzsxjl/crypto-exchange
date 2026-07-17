@@ -22,6 +22,11 @@ spring:
           uri: http://localhost:8084
           predicates:
             - Path=/api/v1/spot/**
+        # Contract Trading
+        - id: contract-trading
+          uri: http://localhost:8088
+          predicates:
+            - Path=/api/v1/contract/**
         # Market Data
         - id: market-data
           uri: http://localhost:8085

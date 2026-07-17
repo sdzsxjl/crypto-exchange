@@ -23,6 +23,7 @@
         <module>user-service</module>
         <module>wallet-service</module>
         <module>spot-trading</module>
+        <module>contract-trading</module>
         <module>matching-engine</module>
         <module>market-data</module>
         <module>blockchain-scanner</module>

@@ -174,6 +174,8 @@ public class OrderBook {
             if (taker.getRemainingQty().compareTo(BigDecimal.ZERO) > 0
                     && taker.getTimeInForce() == Order.TimeInForce.GTC) {
                 addToBook(taker, bids);
+            } else {
+                updateTakerStatus(taker);
             }
         } else {
             // Sell: match against highest bids
@@ -196,6 +198,8 @@ public class OrderBook {
             if (taker.getRemainingQty().compareTo(BigDecimal.ZERO) > 0
                     && taker.getTimeInForce() == Order.TimeInForce.GTC) {
                 addToBook(taker, asks);
+            } else {
+                updateTakerStatus(taker);
             }
         }
     }
@@ -222,6 +226,20 @@ public class OrderBook {
                 }
             }
         }
+        // Update taker status after market order matching
+        updateTakerStatus(taker);
+    }
+
+    /**
+     * Update taker order status based on fill state.
+     */
+    private void updateTakerStatus(Order taker) {
+        if (taker.isFilled()) {
+            taker.setStatus(Order.OrderStatus.FILLED);
+        } else if (taker.getExecutedQty().compareTo(BigDecimal.ZERO) > 0) {
+            taker.setStatus(Order.OrderStatus.PARTIALLY_FILLED);
+        }
+        // If no fill, status remains NEW (order could not be matched)
     }
 
     private void matchAtLevel(Order taker, PriceLevel level, BigDecimal matchPrice, List<Trade> trades) {

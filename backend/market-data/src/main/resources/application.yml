@@ -6,17 +6,17 @@ spring:
     name: market-data
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/crypto_exchange
-    username: postgres
-    password: postgres
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/crypto_exchange}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
 
   data:
     redis:
-      host: localhost
-      port: 6379
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
 
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
     consumer:
       group-id: market-data-service
 

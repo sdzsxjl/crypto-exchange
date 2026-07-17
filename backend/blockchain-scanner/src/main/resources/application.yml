@@ -6,25 +6,25 @@ spring:
     name: blockchain-scanner
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/crypto_exchange
-    username: postgres
-    password: postgres
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/crypto_exchange}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
 
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
 
 blockchain:
   bitcoin:
-    rpc-url: http://localhost:8332
-    rpc-user: bitcoin
-    rpc-password: bitcoin
+    rpc-url: ${BTC_RPC_URL:http://localhost:8332}
+    rpc-user: ${BTC_RPC_USER:bitcoin}
+    rpc-password: ${BTC_RPC_PASSWORD:bitcoin}
     poll-interval-ms: 10000
     confirmations-required: 2
   ethereum:
-    rpc-url: http://localhost:8545
+    rpc-url: ${ETH_RPC_URL:http://localhost:8545}
     poll-interval-ms: 3000
     confirmations-required: 12
 

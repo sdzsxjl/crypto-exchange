@@ -7,6 +7,7 @@ import {
   UserPlus,
   LogOut,
   User,
+  Shield,
 } from 'lucide-react';
 
 export default function Layout() {
@@ -37,13 +38,22 @@ export default function Layout() {
                 行情
               </Link>
               {isAuthenticated && (
-                <Link
-                  to="/assets"
-                  className="text-sm text-gray-400 hover:text-white transition-colors flex items-center gap-1.5"
-                >
-                  <Wallet size={16} />
-                  资产
-                </Link>
+                <>
+                  <Link
+                    to="/assets"
+                    className="text-sm text-gray-400 hover:text-white transition-colors flex items-center gap-1.5"
+                  >
+                    <Wallet size={16} />
+                    资产
+                  </Link>
+                  <Link
+                    to="/admin"
+                    className="text-sm text-gray-400 hover:text-white transition-colors flex items-center gap-1.5"
+                  >
+                    <Shield size={16} />
+                    管理
+                  </Link>
+                </>
               )}
             </nav>
           </div>

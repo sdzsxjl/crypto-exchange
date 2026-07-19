@@ -9,6 +9,7 @@ import ContractTradingPage from './pages/ContractTradingPage';
 import AssetsPage from './pages/AssetsPage';
 import DepositPage from './pages/DepositPage';
 import WithdrawalPage from './pages/WithdrawalPage';
+import AdminPage from './pages/AdminPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -64,6 +65,14 @@ function App() {
           element={
             <ProtectedRoute>
               <WithdrawalPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute>
+              <AdminPage />
             </ProtectedRoute>
           }
         />

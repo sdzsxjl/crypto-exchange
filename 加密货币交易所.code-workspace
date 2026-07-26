@@ -1,0 +1,14 @@
+{
+    "folders": [
+        {
+            "path": ".",
+            "name": "加密货币交易所"
+        }
+    ],
+    "settings": {
+        "java.project.sourcePaths": [
+            "backend"
+        ],
+        "java.configuration.updateBuildConfiguration": "automatic"
+    }
+}

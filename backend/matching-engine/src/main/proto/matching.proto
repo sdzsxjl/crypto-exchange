@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package com.exchange.matching;
+
+option java_multiple_files = true;
+option java_package = "com.exchange.matching.grpc";
+
+// ── Matching Engine gRPC Service ────────────────────
+
+service MatchingService {
+    // Place a new order and receive match results
+    rpc PlaceOrder (OrderRequest) returns (MatchResult);
+    // Cancel an existing order
+    rpc CancelOrder (CancelRequest) returns (CancelResult);
+    // Get current best bid/ask
+    rpc GetBestPrice (BestPriceRequest) returns (BestPriceResponse);
+}
+
+// ── Messages ─────────────────────────────────────────
+
+message OrderRequest {
+    int64  order_id    = 1;
+    int64  user_id     = 2;
+    int64  pair_id     = 3;
+    string symbol      = 4;
+    Side   side        = 5;
+    Type   type        = 6;
+    int64  price       = 7;   // fixed-point (× priceScale)
+    int64  quantity    = 8;   // fixed-point (× qtyScale)
+    int64  stop_price  = 9;
+    TimeInForce tif    = 10;
+    int64  timestamp   = 11;  // nanos
+}
+
+enum Side {
+    BUY  = 0;
+    SELL = 1;
+}
+
+enum Type {
+    LIMIT  = 0;
+    MARKET = 1;
+}
+
+enum TimeInForce {
+    GTC = 0;
+    IOC = 1;
+    FOK = 2;
+}
+
+enum OrderStatus {
+    NEW             = 0;
+    PARTIALLY_FILLED = 1;
+    FILLED           = 2;
+    CANCELED         = 3;
+    REJECTED         = 4;
+}
+
+message MatchResult {
+    int64  order_id        = 1;
+    OrderStatus status     = 2;
+    int64  executed_qty    = 3;
+    int64  executed_quote  = 4;
+    int64  remaining_qty   = 5;
+    repeated Trade trades  = 6;
+}
+
+message Trade {
+    string trade_id        = 1;
+    int64  maker_order_id  = 2;
+    int64  taker_order_id  = 3;
+    int64  maker_user_id   = 4;
+    int64  taker_user_id   = 5;
+    int64  price           = 6;
+    int64  qty             = 7;
+    int64  quote_amount    = 8;
+    bool   buyer_maker     = 9;
+    int64  executed_at     = 10;
+}
+
+message CancelRequest {
+    string symbol   = 1;
+    int64  order_id = 2;
+}
+
+message CancelResult {
+    bool   success   = 1;
+    int64  order_id  = 2;
+}
+
+message BestPriceRequest {
+    string symbol = 1;
+}
+
+message BestPriceResponse {
+    string symbol   = 1;
+    int64  best_bid = 2;  // 0 if none
+    int64  best_ask = 3;
+}

@@ -30,25 +30,37 @@ public class Order {
     private TimeInForce timeInForce;
     private Instant createdAt;
 
+    // ── Fixed-point (long) fields for high-perf matching ──
+    // Not included in Builder — set via initFixedPoint() or direct setter
+    private long priceLong;
+    private long originalQtyLong;
+    private long remainingQtyLong;
+    private long executedQtyLong;
+    private long executedQuoteLong;
+
     public boolean isFilled() {
+        // Use fixed-point when available, fall back to BigDecimal
+        if (originalQtyLong > 0) {
+            return remainingQtyLong == 0;
+        }
         return remainingQty.compareTo(BigDecimal.ZERO) == 0;
     }
 
-    public boolean isBuy() {
-        return side == OrderSide.BUY;
+    /** Convert BigDecimal price/qty to fixed-point longs. */
+    public void initFixedPoint(long priceScale, long qtyScale) {
+        if (price != null) {
+            this.priceLong = price.multiply(BigDecimal.valueOf(priceScale)).longValue();
+        }
+        if (originalQty != null) {
+            this.originalQtyLong = originalQty.multiply(BigDecimal.valueOf(qtyScale)).longValue();
+            this.remainingQtyLong = this.originalQtyLong;
+        }
     }
 
-    public boolean isSell() {
-        return side == OrderSide.SELL;
-    }
-
-    public boolean isLimit() {
-        return type == OrderType.LIMIT;
-    }
-
-    public boolean isMarket() {
-        return type == OrderType.MARKET;
-    }
+    public boolean isBuy()  { return side == OrderSide.BUY; }
+    public boolean isSell() { return side == OrderSide.SELL; }
+    public boolean isLimit() { return type == OrderType.LIMIT; }
+    public boolean isMarket() { return type == OrderType.MARKET; }
 
     public enum OrderSide { BUY, SELL }
     public enum OrderType { LIMIT, MARKET, STOP_LIMIT, STOP_MARKET, OCO }
